@@ -1,5 +1,6 @@
 package com.pft.transaction.model;
 
+import com.pft.transaction.Enum.TransactionCategory;
 import com.pft.transaction.Enum.TransactionType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -39,6 +40,9 @@ public class Transaction {
 
     @Enumerated(EnumType.STRING)
     private TransactionType type;
+
+    @Enumerated(EnumType.STRING)
+    private TransactionCategory category;
 
     private String description;
 

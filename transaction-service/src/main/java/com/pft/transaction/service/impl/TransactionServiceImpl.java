@@ -1,6 +1,9 @@
 package com.pft.transaction.service.impl;
 
 import com.pft.transaction.dto.TransactionDto;
+import com.pft.transaction.event.TransactionCreatedEvent;
+import com.pft.transaction.kafka.TransactionKafkaProducer;
+import com.pft.transaction.mapper.TransactionMapper;
 import com.pft.transaction.model.Transaction;
 import com.pft.transaction.repository.TransactionRepository;
 import com.pft.transaction.service.TransactionService;
@@ -15,26 +18,42 @@ import java.util.UUID;
 public class TransactionServiceImpl implements TransactionService {
 
     private final TransactionRepository transactionRepository;
+    private final TransactionMapper transactionMapper;
+    private final TransactionKafkaProducer kafkaProducer;
 
     public List<TransactionDto> getAllTransactionsByUser(UUID userId) {
-        return transactionRepository.findAllByUserId(userId)
-                .stream()
-                .map(TransactionDto::fromEntity)
+        return transactionRepository.findAllByUserId(userId).stream()
+                .map(transactionMapper::toDto)
                 .toList();
     }
 
     public TransactionDto createTransaction(TransactionDto transactionDto) {
         Transaction transaction = transactionDto.toEntity();
-        return TransactionDto.fromEntity(transactionRepository.save(transaction));
+        Transaction saved = transactionRepository.save(transaction);
+
+        kafkaProducer.send();
+
+        return TransactionDto.fromEntity();
     }
 
     public TransactionDto getTransaction(UUID transactionId) {
         return transactionRepository.findById(transactionId)
-                .map(TransactionDto::fromEntity)
+                .map(transactionMapper::toDto)
                 .orElseThrow();//<-TODO: добавить исключение из global exception
     }
 
     public void deleteTransaction(UUID transactionId) {
         transactionRepository.deleteById(transactionId);
+    }
+
+    private TransactionCreatedEvent buildTransactionCreatedKafkaEvent(Transaction saved) {
+        TransactionCreatedEvent event = new TransactionCreatedEvent(
+                saved.getId(),
+                saved.getUserId(),
+                saved.getAmount(),
+                saved.getType(),
+                saved.getCategory(),
+                saved.getCreatedAt()
+        );
     }
 }
