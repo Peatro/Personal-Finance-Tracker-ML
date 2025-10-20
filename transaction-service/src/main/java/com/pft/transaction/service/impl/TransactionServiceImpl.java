@@ -31,9 +31,9 @@ public class TransactionServiceImpl implements TransactionService {
         Transaction transaction = transactionDto.toEntity();
         Transaction saved = transactionRepository.save(transaction);
 
-        kafkaProducer.send();
+        kafkaProducer.send(buildTransactionCreatedKafkaEvent(saved));
 
-        return TransactionDto.fromEntity();
+        return TransactionDto.fromEntity(saved);
     }
 
     public TransactionDto getTransaction(UUID transactionId) {
@@ -47,13 +47,13 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     private TransactionCreatedEvent buildTransactionCreatedKafkaEvent(Transaction saved) {
-        TransactionCreatedEvent event = new TransactionCreatedEvent(
-                saved.getId(),
-                saved.getUserId(),
-                saved.getAmount(),
-                saved.getType(),
-                saved.getCategory(),
-                saved.getCreatedAt()
-        );
+        return TransactionCreatedEvent.builder()
+                .transactionId(saved.getId())
+                .userId(saved.getUserId())
+                .amount(saved.getAmount())
+                .type(saved.getType())
+                .category(saved.getCategory())
+                .createdAt(saved.getCreatedAt())
+                .build();
     }
 }
